@@ -186,7 +186,7 @@ const hexOf=n=>(COLORS.find(c=>c[0]===n)||[])[1];
 let color='',size='',cat='',szk='wear';
 const CATS=['洋服','靴','バッグ','アクセサリー','時計','コスメ','インテリア','ガジェット','その他'];
 const SIZES={wear:['XS','S','M','L','XL','XXL','フリー'],shoe:['21.5','22','22.5','23','23.5','24','24.5','25','25.5','26','26.5','27','27.5','28','28.5','29'],ring:Array.from({length:21},(_,i)=>String(i+5)+'号')};
-const BANDS=[['すべて',0,Infinity],['〜5,000円',0,5000],['5,000〜10,000円',5000,10000],['1万〜3万円',10000,30000],['3万〜5万円',30000,50000],['5万〜10万円',50000,100000],['10万円〜',100000,Infinity]];
+const BANDS=[['すべて',0,Infinity],['1万円以下',0,10001],['1万〜5万円',10001,50001],['5万〜10万円',50001,100001],['10万〜20万円',100001,200001],['20万〜50万円',200001,500001],['50万〜100万円',500001,1000000],['100万円以上',1000000,Infinity]];
 let band=0;
 const inBand=(i,b)=>{const p=Number(i.price)||0;return b===0||(p>=BANDS[b][1]&&p<BANDS[b][2])};
 const bandOf=i=>{for(let b=1;b<BANDS.length;b++)if(inBand(i,b))return b;return 1};
@@ -259,6 +259,34 @@ function findPrice(d){
   const m=t.match(/[¥￥]\s?([\d,]{3,})|([\d,]{3,})\s?円/);
   return m?(m[1]||m[2]).replace(/,/g,''):'';
 }
+const BLOCK=/akamai|access denied|forbidden|captcha|robot check|are you a robot|just a moment|attention required|cloudflare|unusual traffic|request blocked|pardon our interruption|incapsula|perimeterx/i;
+const looksBlocked=d=>BLOCK.test([d.title,d.description,d.publisher,d.img,d.author].join(' '));
+function slugName(u){
+  try{const segs=new URL(u).pathname.split('/').filter(Boolean);let s=decodeURIComponent(segs.reverse().find(x=>/[a-z\u3040-\u30ff\u4e00-\u9faf]/i.test(x)&&!/^(dp|p|item|product|products|jewelry)$/i.test(x))||'');
+  s=s.replace(/\.(html?|php|aspx?)$/i,'').replace(/[-_]\d{5,}.*$/,'').replace(/[-_+]+/g,' ').trim();
+  return s.replace(/\b[a-z]/g,c=>c.toUpperCase()).slice(0,80)}catch(e){return ''}
+}
+const badTitle=t=>!t||/^https?:|^[\w.-]+\.(com|jp|net)\b/i.test(t)||/^[a-z0-9]+(-[a-z0-9]+){2,}$/i.test(t);
+const cleanPrice=v=>{const n=Math.round(Number(String(v??'').replace(/[^\d.]/g,'')));return n>0?String(n):''};
+async function viaMicrolink(u){
+  const r=await fetch('https://api.microlink.io/?url='+encodeURIComponent(u));const j=await r.json();
+  if(j.status!=='success')throw 0;const d=j.data||{};
+  return {img:d.image?.url||'',title:d.title||'',description:d.description||'',publisher:d.publisher||'',author:d.author||''};
+}
+async function viaPage(u){
+  const r=await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent(u));if(!r.ok)throw 0;
+  const doc=new DOMParser().parseFromString(await r.text(),'text/html');
+  const m=k=>doc.querySelector(`meta[property="${k}"],meta[name="${k}"]`)?.getAttribute('content')||'';
+  let img=m('og:image')||m('og:image:url')||m('twitter:image')||doc.querySelector('link[rel="image_src"]')?.href||'';
+  let price=m('product:price:amount')||m('og:price:amount')||doc.querySelector('[itemprop="price"]')?.getAttribute('content')||doc.querySelector('[itemprop="price"]')?.textContent||'';
+  for(const sc of doc.querySelectorAll('script[type="application/ld+json"]')){try{
+    const walk=o=>{if(!o||typeof o!=='object')return;if(Array.isArray(o))return o.forEach(walk);
+      if(/Product/i.test(o['@type'])){if(!img){const im=o.image;img=Array.isArray(im)?(im[0]?.url||im[0]):(im?.url||im)||''}if(!price){const of=Array.isArray(o.offers)?o.offers[0]:o.offers;price=of?.price||of?.lowPrice||''}}
+      Object.values(o).forEach(walk)};walk(JSON.parse(sc.textContent))}catch(e){}}
+  if(img)try{img=new URL(img,u).href}catch(e){}
+  if(!price){const t=(doc.body?.textContent||'').replace(/\s+/g,' ');const x=t.match(/[¥￥]\s?([\d,]{3,})/)||t.match(/([\d,]{3,})\s*円\s*[（(]?\s*税込/)||t.match(/税込[^\d]{0,6}([\d,]{3,})\s*円/);if(x)price=x[1]}
+  return {img,title:m('og:title')||doc.title||'',description:m('og:description')||m('description'),price:cleanPrice(price)};
+}
 async function fetchInfo(){
   const raw=$('url').value.trim(),mm=raw.match(/https?:\/\/[^\s"'<>]+/);
   if(mm&&mm[0]!==raw){$('url').value=mm[0];const pre=raw.replace(mm[0],'').trim();if(pre&&!$('nm').value.trim())$('nm').value=pre.slice(0,80)}
@@ -266,21 +294,17 @@ async function fetchInfo(){
   if(!/^https?:\/\//.test(u)){$('msg').textContent='http から始まるURLを貼ってください';return}
   const my=++seq;
   $('msg').textContent='商品の画像を探しています…';
-  try{
-    const r=await fetch('https://api.microlink.io/?url='+encodeURIComponent(u));
-    const j=await r.json();
-    if(my!==seq)return;
-    if(j.status!=='success')throw 0;
-    const d=j.data||{};
-    const pic=d.image?.url||d.logo?.url||'';
-    if(pic){img=pic}
-    if(d.title&&!$('nm').value.trim())$('nm').value=d.title.replace(/\s*[|｜:：-]\s*(Amazon|楽天市場|Yahoo!?ショッピング|ZOZOTOWN).*$/i,'').slice(0,80);
-    const p=findPrice(d);if(p&&!$('pr').value)$('pr').value=p;
-    $('msg').textContent=pic?'画像を取り込みました':'このページからは画像が見つかりませんでした。「写真を選ぶ」から追加できます';
-  }catch(e){
-    if(my!==seq)return;
-    $('msg').textContent='画像を取得できませんでした（ネット接続か、サイト側の制限かもしれません）。「写真を選ぶ」から追加できます';
-  }
+  const ok=x=>x&&!looksBlocked(x)?x:null;
+  const [a,b]=await Promise.all([viaMicrolink(u).then(ok,()=>null),viaPage(u).then(ok,()=>null)]);
+  if(my!==seq)return;
+  const d=(a?.img?a:b?.img?b:a||b);
+  if(d?.img)img=d.img;
+  const tsrc=[a,b].find(x=>x&&!badTitle(x.title));
+  if(!$('nm').value.trim()){const t=tsrc?tsrc.title.replace(/\s*[|｜:：-]\s*(Amazon|楽天市場|Yahoo!?ショッピング|ZOZOTOWN).*$/i,''):slugName(u);if(t)$('nm').value=t.slice(0,80)}
+  const p=b?.price||(a?cleanPrice(findPrice(a)):'')||(b?cleanPrice(findPrice(b)):'');
+  if(p)$('pr').value=p;
+  const got=[d?.img&&'画像',p&&'値段'].filter(Boolean);
+  $('msg').textContent=got.length===2?'画像と値段を取り込みました':d?.img?'画像を取り込みました（値段は見つからなかったので入力してください）':p?'値段を取り込みました。画像は商品ページで長押しして保存し、「写真を選ぶ」から入れてください':'このサイトは自動での取り込みをブロックしています。画像は長押しで保存して「写真を選ぶ」から、値段は手で入力してください';
   preview();
 }
 
