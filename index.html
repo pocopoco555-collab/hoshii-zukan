@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>欲しいもの図鑑</title>
+<meta name="apple-mobile-web-app-title" content="欲しいもの図鑑">
+<meta name="theme-color" content="#81d8d0">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%2381d8d0'/%3E%3Ctext x='90' y='122' font-size='100' text-anchor='middle' fill='%23111' font-family='serif'%3E欲%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Noto+Serif+JP:wght@300;400;500&family=Noto+Sans+JP:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1312);--card:light-dark(#fff,#151b1a);--ink:light-dark(#111,#f1f1ef);--sub:light-dark(#6f6f6f,#a2a9a7);--line:light-dark(#e5e5e5,#2a3230);--ac:#81d8d0;--deep:light-dark(#0b6e66,#81d8d0);--soft:light-dark(#f5f5f3,#1b2221);--ok:#0b6e66}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:300 15px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.price,.tot b,.serif{font-family:"Cormorant Garamond","Noto Serif JP",serif;font-weight:400}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--deep);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--bg);border-top:6px solid var(--ac);border-bottom:1px solid var(--line);padding:34px 16px 0;text-align:center}
+.hw{max-width:1100px;margin:auto}
+.top{display:flex;flex-direction:column;align-items:center;gap:14px}
+h1{margin:0;font-family:"Noto Serif JP",serif;font-size:34px;line-height:1.05;font-weight:400;letter-spacing:.18em}
+.sub{font-family:"Cormorant Garamond",serif;font-size:15px;letter-spacing:.3em;color:var(--sub);margin-top:-6px}
+.tot{display:flex;gap:28px;font-size:12px;color:var(--sub);justify-content:center}
+.tot b{display:block;font-size:24px;line-height:1.2;color:var(--ink)}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:18px 0 0;justify-content:safe center;scrollbar-width:none}
+.tabs button{flex:none;border:0;background:transparent;color:var(--sub);padding:10px 14px;min-height:44px;font-size:14px;letter-spacing:.08em;border-bottom:1px solid transparent}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--ink)}
+</style>
+<header><div class="hw">
+  <div class="top">
+    <h1>欲しいもの図鑑</h1>
+    <div class="sub">My Wish Collection</div>
+    <div class="tot"><div>欲しいもの<b id="cnt">0</b></div><div>合計<b id="sum">¥0</b></div><div>手に入れた<b id="got">0</b></div></div>
+  </div>
+  <div class="tabs" id="tabs"></div>
+</div></header>
+
+<style>
+main{max-width:1100px;margin:auto;padding:22px 16px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.bar input,.bar select{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:0;padding:0 12px;font-size:16px}
+.qs{flex:1 1 220px;display:flex;border:1px solid var(--line);background:var(--card)}
+.qs input{flex:1;border:0!important;min-height:44px}
+#mic{flex:none;width:48px;border:0;background:none;color:var(--ink);display:grid;place-items:center}
+#mic.rec{background:var(--ac);color:#0a2e2b;animation:pl 1.2s infinite}
+@keyframes pl{50%{opacity:.6}}
+.heard{font-size:12px;color:var(--deep);margin:-14px 0 14px;min-height:1em}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:28px 16px}
+.c{background:none;border:0;cursor:pointer;position:relative;text-align:center;padding:0;display:flex;flex-direction:column}
+.im{aspect-ratio:1;background:var(--soft);display:grid;place-items:center;overflow:hidden}
+.im img{width:100%;height:100%;object-fit:contain;background:#fff;mix-blend-mode:multiply;transition:transform .5s}
+.c:hover .im img{transform:scale(1.04)}
+.im span{font:400 44px "Noto Serif JP",serif;color:var(--ac)}
+.cb{padding:12px 4px 0}
+.nm{font-size:13px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.price{font-size:18px;margin-top:2px}
+.st{color:var(--deep);font-size:11px;letter-spacing:3px}
+.no{position:absolute;top:8px;left:8px;font-family:"Cormorant Garamond",serif;font-size:13px;color:var(--sub);z-index:1}
+.c.gotit .im{opacity:.55}
+.stamp{position:absolute;top:36%;left:50%;transform:translate(-50%,-50%);background:var(--ac);color:#0a2e2b;font:400 13px "Noto Serif JP",serif;letter-spacing:.15em;padding:6px 14px;white-space:nowrap}
+.empty{grid-column:1/-1;text-align:center;color:var(--sub);padding:60px 16px;font-family:"Noto Serif JP",serif}
+.fab{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom));background:var(--ac);color:#0a2e2b;border:0;border-radius:0;padding:0 26px;height:54px;font-size:15px;letter-spacing:.12em;box-shadow:0 8px 24px rgba(10,46,43,.18)}
+.foot{display:flex;gap:8px;justify-content:center;margin:50px 0 90px;flex-wrap:wrap}
+.foot button,.foot label{border:1px solid var(--line);background:var(--card);border-radius:0;padding:10px 14px;font-size:13px;cursor:pointer}
+.note{text-align:center;color:var(--sub);font-size:12px}
+</style>
+<main>
+  <div class="bar">
+    <div class="qs"><input id="q" type="search" placeholder="名前・色・サイズで検索"><button type="button" id="mic" aria-label="音声で検索" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+    <select id="sort" aria-label="並び替え">
+      <option value="band">金額帯ごと</option>
+      <option value="new">新しい順</option>
+      <option value="star">欲しい度順</option>
+      <option value="hi">高い順</option>
+      <option value="lo">安い順</option>
+    </select>
+    <select id="show" aria-label="表示">
+      <option value="want">欲しいもの</option>
+      <option value="got">手に入れたもの</option>
+      <option value="all">すべて</option>
+    </select>
+  </div>
+  <div class="heard" id="heard"></div>
+  <div class="band" id="band"></div>
+  <div class="grid" id="grid"></div>
+  <div class="foot">
+    <button id="exp">バックアップをコピー</button>
+    <label>バックアップから復元<input id="imp" type="file" accept=".json,.txt" hidden></label>
+  </div>
+  <p class="note">データはこのブラウザの中に保存されます。</p>
+</main>
+<button class="fab" id="add">＋ 追加</button>
+
+<style>
+.sh{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sh.open{display:flex}
+.pn{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:24px 20px calc(20px + env(safe-area-inset-bottom));border-top:6px solid var(--ac)}
+@media(min-width:640px){.sh{align-items:center}}
+.pn h2{margin:0 0 18px;font-family:"Noto Serif JP",serif;font-size:20px;letter-spacing:.12em;text-align:center}
+.f{display:block;margin-bottom:14px;font-size:12px;color:var(--sub);letter-spacing:.05em}
+.f input,.f select,.f textarea{display:block;width:100%;margin-top:4px;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:0;padding:10px 12px;font-size:16px;color:var(--ink)}
+.urlrow{display:flex;gap:8px;margin-top:4px}
+.urlrow input{margin:0}
+.urlrow button{flex:none;border:0;background:var(--ink);color:var(--bg);border-radius:0;padding:0 16px;letter-spacing:.1em}
+.pv{aspect-ratio:16/10;background:var(--soft);display:grid;place-items:center;overflow:hidden;margin-bottom:12px;position:relative;color:var(--sub);font-size:13px;text-align:center}
+.pv img{width:100%;height:100%;object-fit:contain;background:#fff}
+.pvb{position:absolute;right:8px;bottom:8px;display:flex;gap:6px}
+.pvb label,.pvb button{background:var(--card);border:1px solid var(--line);padding:6px 10px;font-size:12px;cursor:pointer;color:var(--ink)}
+.msg{font-size:12px;min-height:1.4em;margin:-6px 0 10px;color:var(--deep)}
+.stars{display:flex;gap:2px;margin-top:4px}
+.stars button{border:0;background:none;font-size:24px;color:var(--line);width:44px;height:44px;padding:0}
+.stars button.on{color:var(--ac)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.act{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.act button{min-height:48px;border-radius:0;border:1px solid var(--ink);background:var(--bg);padding:0 16px;letter-spacing:.08em}
+.act .pri{background:var(--ink);color:var(--bg);flex:1}
+.act .del{border-color:var(--line);color:var(--sub)}
+.lnk{font-size:12px;word-break:break-all;margin:-6px 0 12px;text-align:right}
+.lnk a{color:var(--deep)}
+.sw{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.sw button{width:44px;height:44px;border:1px solid var(--line);background:var(--bg);padding:6px;border-radius:50%}
+.sw button i{display:block;width:100%;height:100%;border-radius:50%;border:1px solid rgba(0,0,0,.12)}
+.sw button.on{border:2px solid var(--ink)}
+.swn{margin-left:6px;color:var(--ink)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;border:1px solid rgba(0,0,0,.15);margin-right:6px;vertical-align:1px}
+.cl{font-size:11px;color:var(--sub)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips button{min-height:40px;min-width:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-size:14px}
+.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:inline-flex;margin:6px 0 2px;border:1px solid var(--ink)}
+.seg button{border:0;background:var(--bg);color:var(--ink);padding:6px 14px;font-size:13px;min-height:36px}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.band{display:flex;gap:6px;overflow-x:auto;margin:-8px 0 22px;scrollbar-width:none}
+.band button{flex:none;min-height:40px;border:1px solid var(--line);background:var(--bg);color:var(--sub);padding:0 14px;font-size:13px}
+.band button.on{border-color:var(--ac);background:var(--ac);color:#0a2e2b}
+.gh{grid-column:1/-1;font-family:"Noto Serif JP",serif;font-size:15px;letter-spacing:.12em;border-bottom:1px solid var(--line);padding-bottom:6px;margin-top:8px;display:flex;justify-content:space-between;align-items:baseline}
+.gh small{color:var(--sub);font-size:12px;letter-spacing:0}
+</style>
+<div class="sh" id="sh"><form class="pn" id="fm" autocomplete="off">
+  <h2 id="ttl">欲しいものを追加</h2>
+  <label class="f">商品ページのURL
+    <span class="urlrow"><input id="url" type="url" inputmode="url" placeholder="https://…を貼り付け"><button type="button" id="go">取得</button></span>
+  </label>
+  <div class="msg" id="msg"></div>
+  <div class="pv" id="pv">URLを貼ると画像が自動で入ります</div>
+  <div class="lnk" id="lnk"></div>
+  <label class="f">名前<input id="nm" required placeholder="商品名"></label>
+  <div class="two">
+    <label class="f">値段（円）<input id="pr" inputmode="numeric" placeholder="0"></label>
+    <span></span>
+  </div>
+  <div class="f">カテゴリ<div class="chips" id="catc"></div></div>
+  <div class="f">サイズ<span class="swn" id="szn"></span>
+    <div class="seg" id="szk"><button type="button" data-k="wear">服</button><button type="button" data-k="shoe">靴</button><button type="button" data-k="ring">指輪</button></div>
+    <div class="chips" id="szc"></div></div>
+  <div class="f">色<span class="swn" id="swn"></span><div class="sw" id="sw"></div></div>
+  <div class="f">欲しい度<div class="stars" id="stars"></div></div>
+  <label class="f">メモ<textarea id="memo" rows="2" placeholder="色、サイズ、買う時期など"></textarea></label>
+  <div class="act">
+    <button type="button" id="cancel">閉じる</button>
+    <button type="button" class="del" id="del" hidden>削除</button>
+    <button type="button" id="toggle" hidden>手に入れた！</button>
+    <button class="pri" type="submit">保存</button>
+  </div>
+</form></div>
+
+<script>
+{
+const K='hoshii-zukan-v1';
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const yen=n=>'¥'+(Number(n)||0).toLocaleString('ja-JP');
+let items=[];
+try{items=JSON.parse(localStorage.getItem(K)||'[]')}catch(e){items=[]}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(items))}catch(e){}};
+const COLORS=[['ブラック','#111'],['ホワイト','#fff'],['グレー','#9a9a9a'],['シルバー','linear-gradient(135deg,#eee,#a9adb2 60%,#e4e6e8)'],['ゴールド','linear-gradient(135deg,#f3e3a1,#c9a24a 60%,#f0d98a)'],['ベージュ','#e3d3b8'],['ブラウン','#7a5232'],['ネイビー','#1f2c4c'],['ブルー','#3a78c9'],['水色','#81d8d0'],['グリーン','#3f7d4e'],['イエロー','#f2cf3a'],['オレンジ','#ea8a2e'],['レッド','#c8302e'],['ピンク','#f1a9bd'],['パープル','#7d5aa6']];
+const hexOf=n=>(COLORS.find(c=>c[0]===n)||[])[1];
+let color='',size='',cat='',szk='wear';
+const CATS=['洋服','靴','バッグ','アクセサリー','時計','コスメ','インテリア','ガジェット','その他'];
+const SIZES={wear:['XS','S','M','L','XL','XXL','フリー'],shoe:['21.5','22','22.5','23','23.5','24','24.5','25','25.5','26','26.5','27','27.5','28','28.5','29'],ring:Array.from({length:21},(_,i)=>String(i+5)+'号')};
+const BANDS=[['すべて',0,Infinity],['〜5,000円',0,5000],['5,000〜10,000円',5000,10000],['1万〜3万円',10000,30000],['3万〜5万円',30000,50000],['5万〜10万円',50000,100000],['10万円〜',100000,Infinity]];
+let band=0;
+const inBand=(i,b)=>{const p=Number(i.price)||0;return b===0||(p>=BANDS[b][1]&&p<BANDS[b][2])};
+const bandOf=i=>{for(let b=1;b<BANDS.length;b++)if(inBand(i,b))return b;return 1};
+let tab='すべて',edit=null,img='',star=3,seq=0;
+
+function draw(){
+  const used=new Set(items.map(i=>i.cat).filter(Boolean)),cats=['すべて',...CATS.filter(c=>used.has(c)),...[...used].filter(c=>!CATS.includes(c))];
+  if(!cats.includes(tab))tab='すべて';
+  $('tabs').innerHTML=cats.map(c=>`<button class="${c===tab?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+  const want=items.filter(i=>!i.got);
+  $('cnt').textContent=want.length;
+  $('sum').textContent=yen(want.reduce((a,i)=>a+(Number(i.price)||0),0));
+  $('got').textContent=items.length-want.length;
+  const q=$('q').value.trim().toLowerCase(),show=$('show').value,s=$('sort').value;
+  $('band').innerHTML=BANDS.map((b,k)=>`<button class="${k===band?'on':''}" data-b="${k}">${b[0]}</button>`).join('');
+  let l=items.filter(i=>inBand(i,band)&&(tab==='すべて'||i.cat===tab)&&(show==='all'||(show==='got')===!!i.got)&&(!q||q.split(/\s+/).every(w=>[i.name,i.memo,i.cat,i.color,i.size].join(' ').toLowerCase().includes(w))));
+  l.sort({band:(a,b)=>(a.price||0)-(b.price||0),new:(a,b)=>b.t-a.t,star:(a,b)=>b.star-a.star||b.t-a.t,hi:(a,b)=>(b.price||0)-(a.price||0),lo:(a,b)=>(a.price||0)-(b.price||0)}[s]);
+  const no=new Map([...items].sort((a,b)=>a.t-b.t).map((x,n)=>[x.id,n+1]));
+  const card=i=>`<button class="c ${i.got?'gotit':''}" data-id="${esc(i.id)}">
+    <span class="no">No.${String(no.get(i.id)).padStart(3,'0')}</span>
+    <div class="im">${i.img?`<img src="${esc(i.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span>${esc((i.name||'?')[0])}</span>`}</div>
+    ${i.got?'<span class="stamp">手に入れた</span>':''}
+    <div class="cb"><div class="nm">${esc(i.name)}</div><div class="price">${i.price?yen(i.price):'—'}</div>${(i.color&&hexOf(i.color))||i.size?`<div class="cl">${i.color&&hexOf(i.color)?`<span class="dot" style="background:${hexOf(i.color)}"></span>${esc(i.color)}`:''}${i.color&&i.size?'　':''}${i.size?esc(i.size)+(SIZES.shoe.includes(i.size)?'cm':''):''}</div>`:''}<div class="st">${'◆'.repeat(i.star)}${'◇'.repeat(5-i.star)}</div></div>
+  </button>`;
+  let html='';
+  if(s==='band'){let cur=-1;for(const i of l){const b=bandOf(i);if(b!==cur){cur=b;const g=l.filter(x=>bandOf(x)===b);html+=`<div class="gh">${BANDS[b][0]}<small>${g.length}点・${yen(g.reduce((a,x)=>a+(Number(x.price)||0),0))}</small></div>`}html+=card(i)}}
+  else html=l.map(card).join('');
+  $('grid').innerHTML=l.length?html:`<div class="empty">${items.length?'見つかりませんでした':'まだ何もありません。<br>右下の「＋ 追加」から、欲しいものの商品URLを貼ってみてください。'}</div>`;
+}
+
+function swatches(){
+  $('sw').innerHTML=COLORS.map(([n,h])=>`<button type="button" class="${n===color?'on':''}" data-n="${n}" aria-label="${n}" aria-pressed="${n===color}"><i style="background:${h}"></i></button>`).join('');
+  $('swn').textContent=color?'： '+color:'';
+}
+function catChips(){$('catc').innerHTML=CATS.map(c=>`<button type="button" class="${c===cat?'on':''}" data-c="${c}" aria-pressed="${c===cat}">${c}</button>`).join('')}
+function sizeChips(){
+  $('szk').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===szk));
+  $('szc').innerHTML=SIZES[szk].map(z=>`<button type="button" class="${z===size?'on':''}" data-z="${z}" aria-pressed="${z===size}">${z}${szk==='shoe'?'<small>cm</small>':''}</button>`).join('');
+  $('szn').textContent=size?'： '+size+(SIZES.shoe.includes(size)?'cm':''):'';
+}
+const kindOf=z=>SIZES.shoe.includes(z)?'shoe':SIZES.ring.includes(z)?'ring':'wear';
+function stars(){$('stars').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" class="${n<=star?'on':''}" data-s="${n}" aria-label="欲しい度${n}">◆</button>`).join('')}
+function preview(){
+  const tools=`<div class="pvb"><label>写真を選ぶ<input type="file" accept="image/*" id="pick" hidden></label>${img?'<button type="button" id="rm">画像を外す</button>':''}</div>`;
+  $('pv').innerHTML=(img?`<img src="${esc(img)}" alt="" referrerpolicy="no-referrer">`:'URLを貼ると画像が自動で入ります')+tools;
+  $('pick').onchange=e=>{const f=e.target.files[0];if(f)shrink(f)};
+  if($('rm'))$('rm').onclick=()=>{img='';preview()};
+  const u=$('url').value.trim();
+  $('lnk').innerHTML=/^https?:\/\//.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">商品ページを開く ↗</a>`:'';
+}
+function shrink(f){
+  const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const m=600,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);img=c.toDataURL('image/jpeg',.82);preview()};im.src=r.result};r.readAsDataURL(f);
+}
+
+function open(it){
+  edit=it||null;
+  $('ttl').textContent=it?'図鑑を編集':'欲しいものを追加';
+  $('url').value=it?.url||'';$('nm').value=it?.name||'';$('pr').value=it?.price||'';
+  cat=it?.cat||(tab!=='すべて'?tab:'');size=it?.size||'';szk=size?kindOf(size):(cat==='靴'?'shoe':cat==='アクセサリー'?'ring':'wear');catChips();sizeChips();$('memo').value=it?.memo||'';
+  img=it?.img||'';star=it?.star||3;color=it?.color||'';swatches();$('msg').textContent='';
+  $('del').hidden=$('toggle').hidden=!it;
+  if(it)$('toggle').textContent=it.got?'欲しいものに戻す':'手に入れた！';
+  stars();preview();$('sh').classList.add('open');
+  if(!it)setTimeout(()=>$('url').focus(),50);
+}
+const close=()=>$('sh').classList.remove('open');
+
+function findPrice(d){
+  const t=[d.description,d.title].join(' ');
+  const m=t.match(/[¥￥]\s?([\d,]{3,})|([\d,]{3,})\s?円/);
+  return m?(m[1]||m[2]).replace(/,/g,''):'';
+}
+async function fetchInfo(){
+  const raw=$('url').value.trim(),mm=raw.match(/https?:\/\/[^\s"'<>]+/);
+  if(mm&&mm[0]!==raw){$('url').value=mm[0];const pre=raw.replace(mm[0],'').trim();if(pre&&!$('nm').value.trim())$('nm').value=pre.slice(0,80)}
+  const u=$('url').value.trim();
+  if(!/^https?:\/\//.test(u)){$('msg').textContent='http から始まるURLを貼ってください';return}
+  const my=++seq;
+  $('msg').textContent='商品の画像を探しています…';
+  try{
+    const r=await fetch('https://api.microlink.io/?url='+encodeURIComponent(u));
+    const j=await r.json();
+    if(my!==seq)return;
+    if(j.status!=='success')throw 0;
+    const d=j.data||{};
+    const pic=d.image?.url||d.logo?.url||'';
+    if(pic){img=pic}
+    if(d.title&&!$('nm').value.trim())$('nm').value=d.title.replace(/\s*[|｜:：-]\s*(Amazon|楽天市場|Yahoo!?ショッピング|ZOZOTOWN).*$/i,'').slice(0,80);
+    const p=findPrice(d);if(p&&!$('pr').value)$('pr').value=p;
+    $('msg').textContent=pic?'画像を取り込みました':'このページからは画像が見つかりませんでした。「写真を選ぶ」から追加できます';
+  }catch(e){
+    if(my!==seq)return;
+    $('msg').textContent='画像を取得できませんでした（ネット接続か、サイト側の制限かもしれません）。「写真を選ぶ」から追加できます';
+  }
+  preview();
+}
+
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.c;draw()}};
+$('grid').onclick=e=>{const c=e.target.closest('.c');if(c)open(items.find(i=>i.id===c.dataset.id))};
+['q','sort','show'].forEach(i=>$(i).addEventListener('input',draw));
+$('add').onclick=()=>open();
+$('cancel').onclick=close;
+$('sh').onclick=e=>{if(e.target===$('sh'))close()};
+addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+$('stars').onclick=e=>{const b=e.target.closest('button');if(b){star=+b.dataset.s;stars()}};
+$('go').onclick=fetchInfo;
+$('catc').onclick=e=>{const b=e.target.closest('button');if(b){cat=cat===b.dataset.c?'':b.dataset.c;if(!size){szk=cat==='靴'?'shoe':cat==='アクセサリー'?'ring':'wear';sizeChips()}catChips()}};
+$('szk').onclick=e=>{const b=e.target.closest('button');if(b){szk=b.dataset.k;sizeChips()}};
+$('szc').onclick=e=>{const b=e.target.closest('button');if(b){size=size===b.dataset.z?'':b.dataset.z;sizeChips()}};
+$('band').onclick=e=>{const b=e.target.closest('button');if(b){band=+b.dataset.b;draw()}};
+{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(SR){
+    $('mic').hidden=false;let r=null;
+    $('mic').onclick=()=>{
+      if(r){r.stop();return}
+      try{r=new SR()}catch(e){return}
+      r.lang='ja-JP';r.interimResults=true;r.maxAlternatives=1;
+      $('mic').classList.add('rec');$('heard').textContent='話してください…';
+      r.onresult=e=>{const t=[...e.results].map(x=>x[0].transcript).join('').replace(/[。、．！？]/g,' ').trim();$('q').value=t;$('heard').textContent='「'+t+'」で検索';draw()};
+      r.onerror=e=>{$('heard').textContent=e.error==='not-allowed'?'マイクの使用が許可されていません（設定から許可できます）':'うまく聞き取れませんでした'};
+      r.onend=()=>{r=null;$('mic').classList.remove('rec');setTimeout(()=>{if(!$('mic').classList.contains('rec')&&/話して/.test($('heard').textContent))$('heard').textContent=''},100)};
+      try{r.start()}catch(e){r=null;$('mic').classList.remove('rec')}
+    };
+  }
+  $('q').addEventListener('input',()=>{$('heard').textContent=''});
+}
+$('sw').onclick=e=>{const b=e.target.closest('button');if(b){color=color===b.dataset.n?'':b.dataset.n;swatches()}};
+$('url').addEventListener('paste',()=>setTimeout(fetchInfo,30));
+$('url').addEventListener('change',()=>{if($('url').value.trim()&&!img)fetchInfo();else preview()});
+$('fm').onsubmit=e=>{
+  e.preventDefault();
+  const v={color,url:$('url').value.trim(),name:$('nm').value.trim(),price:Number(String($('pr').value).replace(/[^\d]/g,''))||0,cat,size,memo:$('memo').value.trim(),img,star};
+  if(!v.name)return;
+  if(edit)Object.assign(edit,v);else items.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:Date.now(),got:false,...v});
+  save();close();draw();
+};
+let armed=false;
+$('del').onclick=()=>{if(!armed){armed=true;$('del').textContent='本当に削除？';setTimeout(()=>{armed=false;$('del').textContent='削除'},3000);return}items=items.filter(i=>i!==edit);armed=false;$('del').textContent='削除';save();close();draw()};
+$('toggle').onclick=()=>{edit.got=!edit.got;edit.gotAt=edit.got?Date.now():null;save();close();draw()};
+$('exp').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(items));$('exp').textContent='コピーしました'}catch(e){$('exp').textContent='コピーできませんでした'}setTimeout(()=>$('exp').textContent='バックアップをコピー',2000)};
+$('imp').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const a=JSON.parse(t);if(Array.isArray(a)){items=a;save();draw()}}catch(x){}})};
+draw();
+const sp=new URLSearchParams(location.search).get('add');
+if(sp){try{history.replaceState(null,'',location.pathname)}catch(e){}open();$('url').value=sp;fetchInfo()}
+}
+</script>
+</body>
+</html>
